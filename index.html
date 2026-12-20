@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Official YouTube Playables SDK v1 (MUST be the very first script in head; never overwrite window.ytgame) -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Neon Serpent Arena</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3CradialGradient%20id%3D%27bg%27%20cx%3D%2750%25%27%20cy%3D%2750%25%27%20r%3D%2750%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%2310204d%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%23050816%27%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%27sn%27%20x1%3D%270%25%27%20y1%3D%27100%25%27%20x2%3D%27100%25%27%20y2%3D%270%25%27%3E%3Cstop%20offset%3D%270%25%27%20stop-color%3D%27%230088ff%27%2F%3E%3Cstop%20offset%3D%27100%25%27%20stop-color%3D%27%2300f0ff%27%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Ccircle%20cx%3D%2732%27%20cy%3D%2732%27%20r%3D%2730%27%20fill%3D%27url(%23bg)%27%20stroke%3D%27%23ff2a5c%27%20stroke-width%3D%272.5%27%2F%3E%3Cpath%20d%3D%27M16%2045c4-11%2011-7%2016-14%204-6%205-14%2014-14%27%20fill%3D%27none%27%20stroke%3D%27url(%23sn)%27%20stroke-width%3D%279%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2746%27%20cy%3D%2717%27%20r%3D%276.5%27%20fill%3D%27%2300f0ff%27%2F%3E%3Ccircle%20cx%3D%2748.5%27%20cy%3D%2715%27%20r%3D%271.7%27%20fill%3D%27%23ffffff%27%2F%3E%3Ccircle%20cx%3D%2748.5%27%20cy%3D%2719%27%20r%3D%271.7%27%20fill%3D%27%23ffffff%27%2F%3E%3Ccircle%20cx%3D%2720%27%20cy%3D%2722%27%20r%3D%273.5%27%20fill%3D%27%23ff42b3%27%2F%3E%3C%2Fsvg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" data-phase="title" data-layout="desktop">
+      <!-- Full-bleed High-DPI Bioluminescent Arena Canvas -->
+      <canvas id="arena-canvas" aria-label="Neon Serpent Arena"></canvas>
+
+      <!-- Always-Accessible Top-Right System Controls (strictly clear of centered modals) -->
+      <div class="hud-sys-bar" aria-label="Audio and pause controls">
+        <span id="audio-status" class="pill-status" data-testid="audio-status">SFX ON</span>
+        <button
+          type="button"
+          id="btn-bgm"
+          class="pill-btn"
+          data-testid="bgm-btn"
+          aria-label="Toggle ambient music"
+        >
+          BGM OFF
+        </button>
+        <button
+          type="button"
+          id="btn-pause"
+          class="pill-btn pill-icon"
+          data-testid="pause-btn"
+          aria-label="Pause game"
+        >
+          ❚❚
+        </button>
+      </div>
+
+      <!-- Gameplay HUD Layer -->
+      <div id="hud-root">
+        <!-- Top-Left Brand + Compact Stats -->
+        <header class="hud-top-left" aria-label="Player stats">
+          <div class="brand-badge">
+            <span class="brand-dot"></span>
+            <span class="brand-name">NEON SERPENT</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-chip">
+              <span class="stat-label">SCORE</span>
+              <span id="hud-score" class="stat-value" data-testid="score">0</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label">BEST</span>
+              <span id="hud-best" class="stat-value stat-value--gold" data-testid="best-score">0</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label">KILLS</span>
+              <span id="hud-kills" class="stat-value stat-value--rose" data-testid="kills">0</span>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label">MASS</span>
+              <span id="hud-length" class="stat-value stat-value--cyan" data-testid="length">24</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Top-Right Compact Top-5 Live Leaderboard (positioned strictly below sys-bar) -->
+        <aside class="hud-leaderboard glass-panel" data-testid="leaderboard" aria-label="Live leaderboard">
+          <div class="lb-head">
+            <span class="lb-title">TOP 5 ARENA</span>
+            <span id="hud-rank" class="lb-rank-pill" data-testid="rank">#1</span>
+          </div>
+          <ol id="leaderboard-list" class="lb-list"></ol>
+        </aside>
+
+        <!-- Floating Non-Blocking Kill / Milestone Banner -->
+        <div id="kill-banner" class="kill-banner" data-testid="kill-banner" aria-live="polite"></div>
+
+        <!-- Bottom Bar: Desktop (Hints + Boost + Minimap) / Mobile (Minimap Left + Boost Right) -->
+        <div class="hud-bottom-bar">
+          <div class="desktop-hints glass-panel" aria-hidden="true">
+            <span><strong>Mouse / WASD</strong> Steer</span>
+            <span class="hint-sep">•</span>
+            <span><strong>Hold Click / Space</strong> Boost</span>
+            <span class="hint-sep">•</span>
+            <span><strong>P</strong> Pause</span>
+          </div>
+
+          <div class="minimap-shell" data-testid="minimap" aria-label="Arena minimap">
+            <canvas id="minimap-canvas"></canvas>
+          </div>
+
+          <button
+            type="button"
+            id="btn-boost"
+            class="boost-btn"
+            data-testid="boost-btn"
+            aria-label="Hold to boost speed"
+          >
+            <svg class="boost-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13 2L4.5 13.5H11L10 22L19.5 10.5H13L13 2Z" fill="currentColor" />
+            </svg>
+            <span class="boost-label">BOOST</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Translucent Title Overlay over Live Animated Arena -->
+      <section id="overlay-title" class="modal-backdrop is-open" data-testid="title-overlay">
+        <div class="modal-card modal-card--title">
+          <div class="modal-kicker">BIOLUMINESCENT CYBER ARENA</div>
+          <h1 class="modal-title">NEON SERPENT <span>ARENA</span></h1>
+          <p class="modal-desc">
+            Glide through the glowing hex grid, absorb radiant energy orbs, and outmaneuver
+            <strong>10 rival cyber-serpents</strong> to claim the #1 crown.
+          </p>
+          <div class="title-record-row">
+            <div class="record-pill">
+              <span>BEST SCORE</span>
+              <strong id="title-best-value">0</strong>
+            </div>
+            <div class="record-pill">
+              <span>BEST MASS</span>
+              <strong id="title-length-value">0</strong>
+            </div>
+          </div>
+          <button type="button" id="btn-play" class="cta-btn" data-testid="play-btn">
+            ENTER ARENA
+          </button>
+          <div class="modal-foot-hint">
+            Steer: Pointer, Touch Drag, or WASD/Arrows · Boost: Hold Click, Space, or Boost Button
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay (Manual & Host Pause) -->
+      <section id="overlay-pause" class="modal-backdrop" data-testid="pause-overlay">
+        <div class="modal-card">
+          <div id="pause-kicker" class="modal-kicker">PAUSED</div>
+          <h2 id="pause-title" class="modal-title">ARENA <span>STASIS</span></h2>
+          <p id="pause-subtext" class="modal-desc">Serpent neural link on hold.</p>
+          <div id="pause-actions" class="modal-actions">
+            <button type="button" id="btn-resume" class="cta-btn" data-testid="resume-btn">
+              RESUME
+            </button>
+            <button
+              type="button"
+              id="btn-pause-restart"
+              class="secondary-btn"
+              data-testid="pause-restart-btn"
+            >
+              RESTART
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="modal-backdrop" data-testid="gameover-overlay">
+        <div class="modal-card">
+          <div class="modal-kicker modal-kicker--danger">SIGNAL TERMINATED</div>
+          <h2 class="modal-title">ARENA <span>OVER</span></h2>
+          <p id="gameover-reason" class="modal-desc">Intercepted in the cyber hex grid.</p>
+          <div class="gameover-stats">
+            <div class="go-stat">
+              <span>SCORE</span>
+              <strong id="final-score">0</strong>
+            </div>
+            <div class="go-stat">
+              <span>BEST</span>
+              <strong id="final-best" class="text-gold">0</strong>
+            </div>
+            <div class="go-stat">
+              <span>MASS</span>
+              <strong id="final-length" class="text-cyan">0</strong>
+            </div>
+            <div class="go-stat">
+              <span>KILLS</span>
+              <strong id="final-kills" class="text-rose">0</strong>
+            </div>
+          </div>
+          <button type="button" id="btn-replay" class="cta-btn" data-testid="replay-btn">
+            PLAY AGAIN
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
